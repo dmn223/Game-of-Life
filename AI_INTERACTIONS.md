@@ -938,3 +938,21 @@ Analizarea motivelor pentru care MLP-ul global este slab: datasetul conține mul
 - `AI_INTERACTIONS.md` (actualizat cu Pasul 29)
 
 ---
+
+### [2026-12-08 / Pasul 30] - Autor: Mara - Eliminarea mesajului de salvare din terminal
+
+**Prompt Utilizator:**
+
+Eliminarea din terminal a mesajului `Saved local model: C:\Users\mara\Game-of-Life\artifacts\game_of_life_local_mlp.npz`, urmată de commit și push pe ramura `main`.
+
+**Răspuns / Acțiuni AI:**
+
+- Eliminată afișarea căii fișierului modelului după salvare. Scriptul continuă să salveze și să reîncarce modelul local, apoi afișează comparația metricilor celor două rețele.
+- Actualizat `AI_INTERACTIONS.md` cu Pasul 30.
+- Creat commit și publicat pe `main`.
+
+**Fișiere modificate:**
+- `scripts/train_mlp.py` (eliminată linia de output pentru calea modelului)
+- `AI_INTERACTIONS.md` (actualizat cu Pasul 30)
+
+---

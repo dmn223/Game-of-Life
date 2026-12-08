@@ -171,7 +171,6 @@ def main() -> None:
     global_model = GameOfLifeMLP.load(args.global_model)
     global_metrics = evaluate_rollouts(global_model, simulations["test"])
     local_metrics = evaluate_rollouts(model, simulations["test"])
-    print(f"Saved local model: {args.output}")
     for model_name, metrics in (("global MLP 100-64-100", global_metrics),
                                 ("local MLP 9-16-1", local_metrics)):
         print(f"{model_name} (held-out test, autoregressive):")
