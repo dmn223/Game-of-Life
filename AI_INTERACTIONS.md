@@ -834,7 +834,7 @@ Nu au fost modificate fișiere ale aplicației; utilizatorul a cerut sugestii, n
 
 ---
 
-### [2026-12-08 / Pasul 26] - Planificarea Deliverable 3
+### [2026-12-08 / Pasul 26] - Autor: Miruna - Planificarea Deliverable 3
 
 **Prompt Utilizator:**
 
@@ -854,7 +854,7 @@ Elaborarea unui plan de implementare pentru Deliverable 3, având în vedere cer
 
 ---
 
-### [2026-12-08 / Pasul 27] - Generarea datasetului pilot pentru Deliverable 3
+### [2026-12-08 / Pasul 27] - Autor: Miruna - Generarea datasetului pilot pentru Deliverable 3
 
 **Prompt Utilizator:**
 
