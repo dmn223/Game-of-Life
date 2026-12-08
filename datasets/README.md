@@ -61,3 +61,25 @@ numărătorile viitoare nu sunt intrări ale modelului.
 Acesta este un dataset pilot pentru un singur automat, o dimensiune și N între
 1 și 10. Păstrăm inclusiv generațiile goale, stabile sau repetitive, care sunt
 rezultate reale ale simulării. Evaluarea ulterioară va trebui să țină cont de ele.
+
+## Antrenarea MLP-ului
+
+Din rădăcina proiectului, rulați:
+
+```bash
+python scripts/train_mlp.py
+```
+
+Modelul folosește doar NumPy: 100 intrări (grila curentă), un strat ascuns cu
+64 de neuroni ReLU și 100 de ieșiri sigmoid. Dropout-ul de 20% se aplică numai
+la antrenare. Loss-ul binar acordă o pondere celulelor vii pentru a reduce
+dezechilibrul dintre stările vie și moartă; ieșirile sunt recalibrate înainte
+de aplicarea pragului de 0,5. Exemplele sunt perechi consecutive `generația t
+→ generația t+1`; splitul fiecărei simulări este păstrat. Antrenarea folosește
+setul `train`, oprirea timpurie urmărește `validation`, iar rezultatele finale
+sunt măsurate pe simulările `test`.
+
+După antrenare, modelul rulează autoregresiv pe N=1, 5 și 10: fiecare grilă
+prezisă este praguită la 0,5 și folosită ca intrare pentru pasul următor.
+Scriptul raportează acuratețea celulelor și eroarea medie absolută a numărului
+de celule vii. Fișierele modelului și raportul sunt salvate în `artifacts/`.
