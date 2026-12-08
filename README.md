@@ -32,6 +32,15 @@ Deschideți `http://localhost:8000` în browser.
 pytest
 ```
 
+## Dataset pentru Deliverable 3
+
+```bash
+python scripts/generate_dataset.py
+```
+
+Generează un dataset pilot Game of Life cu grile, generații și numărul de
+celule vii. Parametrii și formatul sunt explicați în [datasets/README.md](datasets/README.md).
+
 ## Licență
 
 MIT
