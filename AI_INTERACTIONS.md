@@ -805,3 +805,31 @@ Implementarea întrebării „Câte celule de tip X există după N iterații?�
 - `AI_INTERACTIONS.md` (actualizat cu Pasul 24)
 
 ---
+
+### [2026-12-08 / Pasul 25] - Autor: Mara
+
+**Prompt Utilizator:**
+
+Urmatorul task este sa generam un dataset si sa antrenam o retea neuronala care sa raspunda la macar una dintre aceste intrebari:
+- What is the state after N iterations?
+- When does the system reach a stable state? (no changes will occur in future generations)
+- Does a particular configuration ever occur?
+- How many cells of type X exist after N iterations?
+- Does the simulation enter a cycle? (a repeating sequence of states)
+
+Vreau sa lucram cat mai simplu si eficient, nu vreau sa mi implementezi acum. Vreau sa mi oferi sugestii cum putem face asta.
+
+**Răspuns / Acțiuni AI:**
+
+1. **Recomandare pentru prima întrebare:** Alegerea întrebării „How many cells of type X exist after N iterations?” deoarece are un răspuns numeric clar, iar etichetele pot fi generate automat cu simulatorul existent, fără etichetare manuală.
+2. **Propunere de dataset:** Începem cu Game of Life, grile de dimensiune fixă, configurații inițiale aleatoare, numărul de pași `N` și starea de numărat (de exemplu, celulele vii). Pentru fiecare exemplu, rulăm simulatorul și salvăm numărul de celule din starea cerută la generația țintă.
+3. **Propunere de model:** O rețea convoluțională mică (CNN) primește grila inițială și numărul de pași, apoi prezice numărul de celule vii.
+4. **Evaluare:** Comparăm modelul cu o predicție de bază egală cu media setului de antrenare și măsurăm eroarea medie pe configurații păstrate separat pentru test.
+5. **Limită practică:** Rețeaua oferă o predicție aproximativă; simulatorul rămâne sursa de răspuns exact. Pentru o demonstrație mai simplă, alternativa propusă a fost clasificarea „Does the simulation enter a cycle?” (da/nu), pe un orizont maxim fix.
+
+Nu au fost modificate fișiere ale aplicației; utilizatorul a cerut sugestii, nu implementare.
+
+**Fișiere modificate:**
+- `AI_INTERACTIONS.md` (actualizat cu Pasul 25)
+
+---
