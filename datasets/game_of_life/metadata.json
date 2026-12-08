@@ -1,6 +1,18 @@
 {
   "simulations": 1000,
   "steps": 10,
+  "extended_dataset": {
+    "file": "generations_100.npz",
+    "steps": 100,
+    "shape": [
+      1000,
+      101,
+      10,
+      10
+    ],
+    "index_order": "states[simulation_id, generation, row, column]",
+    "purpose": "Exact reference grids; training still uses CSV generations 0..10"
+  },
   "base_seed": 42,
   "densities": [
     0.1,

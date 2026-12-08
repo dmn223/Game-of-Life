@@ -216,3 +216,5 @@ class GameOfLifeMLP:
             positive_weight * expected * np.log(clipped)
             + (1.0 - expected) * np.log(1.0 - clipped)
         ))
+
+#.\.venv\Scripts\python.exe scripts/train_mlp.py

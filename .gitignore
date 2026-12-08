@@ -6,6 +6,10 @@ __pycache__/
 dist/
 build/
 artifacts/
+!artifacts/
+artifacts/*
+!artifacts/game_of_life_local_mlp.npz
+!artifacts/game_of_life_local_mlp.json
 .eggs/
 *.egg
 .venv/

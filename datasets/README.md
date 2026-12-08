@@ -11,7 +11,7 @@ După instalarea dependențelor proiectului, din rădăcina proiectului:
 python scripts/generate_dataset.py
 ```
 
-Scriptul rescrie `datasets/game_of_life/generations.csv` și `metadata.json`.
+Scriptul rescrie `datasets/game_of_life/generations.csv`, `generations_100.npz` și `metadata.json`.
 În mediul local pregătit pentru acest pas se poate rula și:
 
 ```powershell
@@ -83,3 +83,77 @@ După antrenare, modelul rulează autoregresiv pe N=1, 5 și 10: fiecare grilă
 prezisă este praguită la 0,5 și folosită ca intrare pentru pasul următor.
 Scriptul raportează acuratețea celulelor și eroarea medie absolută a numărului
 de celule vii. Fișierele modelului și raportul sunt salvate în `artifacts/`.
+
+## Predicție pentru N introdus de la tastatură
+
+Comanda folosește acum modelul **local 9-64-1** descris mai jos.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/predict_mlp.py
+```
+
+Scriptul încarcă modelul salvat și alege aleatoriu o simulare din setul de test
+cu minimum 25 de celule vii inițial, minimum 10 la generația 10 și minimum
+8 grile distincte în generațiile 0–10. ID-ul ales apare în terminal.
+Selecția poate repeta un exemplu și nu garantează supraviețuirea după generația 10.
+Filtrul este doar pentru demonstrație; evaluarea modelului folosește în continuare
+întregul set de test, fără filtrare.
+Introduceți N, de exemplu 1, 10, 25 sau 50. Sunt acceptate
+numere întregi nenegative; pentru N=0 se afișează grila inițială.
+În terminal apar grila prezisă și numărul prezis de celule vii.
+Pentru N între 0 și 100 inclusiv apar și grila corectă, numărul real de celule,
+procentul celulelor prezise corect și eroarea absolută la numărare, pentru exemplul ales.
+Referința este citită din arhiva de mai jos, separat de predicția rețelei.
+Nu se reantrenează modelul și nu se rescriu modelul sau raportul.
+N nu este limitat la 10, dar timpul de calcul crește cu N, iar precizia
+pentru valori mari nu este garantată. Ctrl+C oprește rularea.
+
+## Generații până la 100, stocate compact
+
+`game_of_life/generations_100.npz` conține aceleași 1.000 de simulări,
+cu toate generațiile 0–100, în matricea `states` de tip `uint8`, comprimată
+fără pierderi. Acces: `states[simulation_id, N]` returnează grila de 10 × 10.
+Cele 101.000 de grile ocupă aproximativ 10 MB în memorie și mult mai puțin pe disc.
+ID-urile, seed-urile, regulile și separarea train/validation/test sunt aceleași.
+
+CSV-ul păstrează generațiile 0–10 pentru antrenare, fără schimbarea exemplelor
+sau distribuției lor. Arhiva extinsă servește comparației cu simulatorul;
+scriptul de antrenare nu o folosește. Extinderea nu reantrenează și nu modifică
+modelul salvat, deci nu schimbă predicțiile sale. Nu îmbunătățește precizia
+pentru N mare, ci permite măsurarea ei corectă.
+
+```python
+import numpy as np
+with np.load("datasets/game_of_life/generations_100.npz", allow_pickle=False) as data:
+    grila = data["states"][932, 20]
+```
+
+## Model local pentru predicții până la 100 de generații
+
+Modelul global 100-64-100 este păstrat ca experiment inițial. Scriptul interactiv
+folosește `artifacts/game_of_life_local_mlp.npz`: 9 intrări (vecinătatea 3x3),
+64 de neuroni ReLU și o ieșire sigmoid pentru celula centrală. Aceeași rețea
+este aplicată simultan tuturor celulelor, cu margini wrap și prag 0,5.
+Inferența utilizează exclusiv ponderile neuronale, fără simulator sau răspunsuri din dataset.
+Grila de referință este încărcată separat doar pentru afișare și evaluare.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/train_local_mlp.py
+```
+
+Antrenarea extrage vecinătățile și etichetele din perechile train ale CSV-ului
+(generațiile 0–10). Elimină duplicatele, fără a extinde datasetul: setul train
+conține deja toate cele 512 configurații binare posibile. Fiecare configurație
+are aceeași pondere, evitând dominarea exemplelor cu celule moarte. Adam și
+backpropagation sunt reutilizate din MLP-ul existent, fără dropout sau ponderare
+suplimentară a claselor. Seed: 42, 3.000 epoci, learning rate 0,01.
+
+Seturile train și validation provin din simulări distincte, dar ambele acoperă
+aceleași 512 vecinătăți. Validarea locală nu măsoară generalizarea la configurații
+locale nevăzute; experimentul învață regula locală completă. Testul verifică
+evoluțiile a 150 de grile inițiale separate, la fiecare generație 1–100.
+
+Rezultat verificat: **150/150 de grile exacte la fiecare pas**, 100% acuratețe
+pe celule, recall 100% pentru celulele vii și eroare medie de numărare 0.
+Raport: `artifacts/game_of_life_local_mlp.json`. Rezultatele se referă la
+Game of Life binar, 10x10, wrap; alte reguli necesită un nou experiment.
