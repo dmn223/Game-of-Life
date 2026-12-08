@@ -62,7 +62,7 @@ Acesta este un dataset pilot pentru un singur automat, o dimensiune și N între
 1 și 10. Păstrăm inclusiv generațiile goale, stabile sau repetitive, care sunt
 rezultate reale ale simulării. Evaluarea ulterioară va trebui să țină cont de ele.
 
-## Antrenarea și compararea MLP-urilor
+## Antrenarea MLP-ului local
 
 Din rădăcina proiectului, rulați:
 
@@ -70,11 +70,10 @@ Din rădăcina proiectului, rulați:
 python scripts/train_mlp.py
 ```
 
-Scriptul păstrează modelul global `100 → 64 → 100` ca reper și antrenează un
-MLP local partajat `9 → 16 → 1`. Pentru fiecare celulă, intrarea este fereastra
-3 × 3 formată din celula centrală și cei opt vecini Moore. Se folosesc margini
-`wrap`, conform simulatorului. Aceeași rețea locală prezice toate cele 100 de
-celule.
+Scriptul antrenează un singur MLP local partajat `9 → 16 → 1`. Pentru fiecare
+celulă, intrarea este fereastra 3 × 3 formată din celula centrală și cei opt
+vecini Moore. Se folosesc margini `wrap`, conform simulatorului. Aceeași rețea
+locală prezice toate cele 100 de celule.
 
 Perechile consecutive sunt împărțite per simulare în train, validation și test.
 Astfel, modelul local primește 700.000 de ferestre de antrenare provenite din
@@ -83,11 +82,10 @@ cele 7.000 de tranziții train; nicio simulare din validation sau test nu ajunge
 ponderat reduce dezechilibrul dintre stările vie și moartă, iar probabilitățile
 sunt recalibrate înainte de pragul 0,5.
 
-Ambele modele rulează autoregresiv pe aceleași simulări test la N=1, 5 și 10.
-Raportul include acuratețea celulelor, precizia/recall/F1 pentru celulele vii
-și eroarea medie absolută a numărului de celule vii, cu baseline-ul „toate
-celulele moarte”. Modelul local este salvat în
-`artifacts/game_of_life_local_mlp.npz`; metricile comparației apar în terminal.
+Modelul rulează autoregresiv pe simulările test la N=1, 5 și 10. În terminal
+apar acuratețea celulelor, precision/recall/F1 pentru celulele vii și eroarea
+medie absolută a numărului de celule vii față de simulator. Ponderile sunt
+salvate în `artifacts/game_of_life_local_mlp.npz`.
 
 ## Predicție pentru N introdus de la tastatură
 
@@ -139,9 +137,8 @@ Scriptul interactiv folosește exclusiv `CellLocalMLP` din `models/mlp.py`,
 implementat de Mara: 9 intrări, 16 neuroni ascunși și o ieșire.
 Ponderile sunt cele din `artifacts/game_of_life_local_mlp.npz`.
 Codul, antrenarea (`scripts/train_mlp.py`) și ponderile Marei sunt păstrate integral.
-Varianta duplicată 9-64-1 a fost eliminată.
 
-Datasetul extins și afișarea comparativă sunt separate de rețea. Pentru N ≤ 100,
-referința exactă se citește din arhivă doar după predicție. Rezultatele de 100%
-raportate anterior pentru varianta 9-64-1 nu constituie o evaluare a modelului
-Marei până la 100; comparația pentru exemplul ales apare direct în terminal.
+Datasetul extins și verificarea cu simulatorul sunt separate de rețea. Pentru
+N ≤ 100, referința exactă se citește din arhivă după predicție. Acuratețea de
+100% raportată anterior a fost măsurată doar până la N=10; precizia la N mai
+mare trebuie verificată separat.

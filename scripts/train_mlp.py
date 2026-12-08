@@ -1,4 +1,4 @@
-"""Train/evaluate the small one-step Game of Life MLP."""
+"""Train and evaluate the shared local Game of Life MLP."""
 
 from __future__ import annotations
 
@@ -13,10 +13,9 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from models.mlp import CellLocalMLP, GameOfLifeMLP
+from models.mlp import CellLocalMLP
 
 DATASET = PROJECT_ROOT / "datasets" / "game_of_life" / "generations.csv"
-OUTPUT_MODEL = PROJECT_ROOT / "artifacts" / "game_of_life_mlp.npz"
 LOCAL_OUTPUT_MODEL = PROJECT_ROOT / "artifacts" / "game_of_life_local_mlp.npz"
 CELL_COLUMNS = [f"cell_{index}" for index in range(100)]
 
@@ -69,18 +68,16 @@ def load_consecutive_pairs(path: Path = DATASET) -> tuple[dict[str, tuple[np.nda
 
 
 def evaluate_rollouts(
-    model: Any,
+    model: CellLocalMLP,
     simulations: list[dict[str, Any]],
     steps_to_evaluate: tuple[int, ...] = (1, 5, 10),
 ) -> dict[str, dict[str, float | int]]:
-    """Compare autoregressive predictions with simulator states at N=1,5,10."""
+    """Evaluate autoregressive predictions against exact simulator states."""
     results: dict[str, dict[str, float | int]] = {}
     for steps in steps_to_evaluate:
         correct_cells = 0
-        zero_correct_cells = 0
         total_cells = 0
         absolute_count_error = 0
-        zero_absolute_count_error = 0
         true_positive = 0
         false_positive = 0
         false_negative = 0
@@ -92,10 +89,8 @@ def evaluate_rollouts(
             prediction = model.predict_n(generations[0], steps)
             expected = generations[steps].reshape(10, 10)
             correct_cells += int(np.count_nonzero(prediction == expected))
-            zero_correct_cells += int(np.count_nonzero(expected == 0))
             total_cells += prediction.size
             absolute_count_error += abs(int(prediction.sum()) - int(expected.sum()))
-            zero_absolute_count_error += int(expected.sum())
             true_positive += int(np.count_nonzero((prediction == 1) & (expected == 1)))
             false_positive += int(np.count_nonzero((prediction == 1) & (expected == 0)))
             false_negative += int(np.count_nonzero((prediction == 0) & (expected == 1)))
@@ -106,10 +101,6 @@ def evaluate_rollouts(
             "simulations": example_count,
             "cell_accuracy_percent": round(100.0 * correct_cells / total_cells, 2),
             "alive_count_mae": round(absolute_count_error / example_count, 3),
-            "all_dead_accuracy_percent": round(100.0 * zero_correct_cells / total_cells, 2),
-            "all_dead_alive_count_mae": round(
-                zero_absolute_count_error / example_count, 3
-            ),
             "alive_precision_percent": round(
                 100.0 * true_positive / max(true_positive + false_positive, 1), 2
             ),
@@ -139,7 +130,6 @@ def build_local_examples(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DATASET)
-    parser.add_argument("--global-model", type=Path, default=OUTPUT_MODEL)
     parser.add_argument("--output", type=Path, default=LOCAL_OUTPUT_MODEL)
     parser.add_argument("--epochs", type=int, default=300)
     parser.add_argument("--seed", type=int, default=42)
@@ -155,7 +145,7 @@ def main() -> None:
         float(train_y.size - train_y.sum()) / max(float(train_y.sum()), 1.0),
     )
     model = CellLocalMLP(seed=args.seed, dropout_rate=0.2)
-    history = model.fit(
+    model.fit(
         train_x,
         train_y,
         validation,
@@ -168,19 +158,14 @@ def main() -> None:
     )
     model.save(args.output)
     model = CellLocalMLP.load(args.output)
-    global_model = GameOfLifeMLP.load(args.global_model)
-    global_metrics = evaluate_rollouts(global_model, simulations["test"])
-    local_metrics = evaluate_rollouts(model, simulations["test"])
-    for model_name, metrics in (("global MLP 100-64-100", global_metrics),
-                                ("local MLP 9-16-1", local_metrics)):
-        print(f"{model_name} (held-out test, autoregressive):")
-        for steps, values in metrics.items():
-            print(
-                f"  N={steps}: accuracy={values['cell_accuracy_percent']}%, "
-                f"alive F1={values['alive_f1_percent']}%, "
-                f"alive-count MAE={values['alive_count_mae']} "
-                f"(all-dead baseline MAE={values['all_dead_alive_count_mae']})"
-            )
+    metrics = evaluate_rollouts(model, simulations["test"])
+    print("MLP local 9-16-1 (held-out test, autoregressive):")
+    for steps, values in metrics.items():
+        print(
+            f"  N={steps}: accuracy={values['cell_accuracy_percent']}%, "
+            f"alive F1={values['alive_f1_percent']}%, "
+            f"alive-count MAE={values['alive_count_mae']}"
+        )
 
 
 if __name__ == "__main__":
