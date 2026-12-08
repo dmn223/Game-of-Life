@@ -62,7 +62,7 @@ Acesta este un dataset pilot pentru un singur automat, o dimensiune și N între
 1 și 10. Păstrăm inclusiv generațiile goale, stabile sau repetitive, care sunt
 rezultate reale ale simulării. Evaluarea ulterioară va trebui să țină cont de ele.
 
-## Antrenarea MLP-ului
+## Antrenarea și compararea MLP-urilor
 
 Din rădăcina proiectului, rulați:
 
@@ -70,16 +70,21 @@ Din rădăcina proiectului, rulați:
 python scripts/train_mlp.py
 ```
 
-Modelul folosește doar NumPy: 100 intrări (grila curentă), un strat ascuns cu
-64 de neuroni ReLU și 100 de ieșiri sigmoid. Dropout-ul de 20% se aplică numai
-la antrenare. Loss-ul binar acordă o pondere celulelor vii pentru a reduce
-dezechilibrul dintre stările vie și moartă; ieșirile sunt recalibrate înainte
-de aplicarea pragului de 0,5. Exemplele sunt perechi consecutive `generația t
-→ generația t+1`; splitul fiecărei simulări este păstrat. Antrenarea folosește
-setul `train`, oprirea timpurie urmărește `validation`, iar rezultatele finale
-sunt măsurate pe simulările `test`.
+Scriptul păstrează modelul global `100 → 64 → 100` ca reper și antrenează un
+MLP local partajat `9 → 16 → 1`. Pentru fiecare celulă, intrarea este fereastra
+3 × 3 formată din celula centrală și cei opt vecini Moore. Se folosesc margini
+`wrap`, conform simulatorului. Aceeași rețea locală prezice toate cele 100 de
+celule.
 
-După antrenare, modelul rulează autoregresiv pe N=1, 5 și 10: fiecare grilă
-prezisă este praguită la 0,5 și folosită ca intrare pentru pasul următor.
-Scriptul raportează acuratețea celulelor și eroarea medie absolută a numărului
-de celule vii. Fișierele modelului și raportul sunt salvate în `artifacts/`.
+Perechile consecutive sunt împărțite per simulare în train, validation și test.
+Astfel, modelul local primește 700.000 de ferestre de antrenare provenite din
+cele 7.000 de tranziții train; nicio simulare din validation sau test nu ajunge
+în antrenare. Dropout-ul de 20% se aplică doar la antrenare. Loss-ul binar
+ponderat reduce dezechilibrul dintre stările vie și moartă, iar probabilitățile
+sunt recalibrate înainte de pragul 0,5.
+
+Ambele modele rulează autoregresiv pe aceleași simulări test la N=1, 5 și 10.
+Raportul include acuratețea celulelor, precizia/recall/F1 pentru celulele vii
+și eroarea medie absolută a numărului de celule vii, cu baseline-ul „toate
+celulele moarte”. Modelul local este salvat în
+`artifacts/game_of_life_local_mlp.npz`; metricile comparației apar în terminal.

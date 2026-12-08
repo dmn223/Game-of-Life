@@ -915,3 +915,26 @@ Implementarea unei singure rețele neuronale mici de tip MLP, fără CNN, pentru
 - `AI_INTERACTIONS.md` (actualizat cu Pasul 28)
 
 ---
+
+### [2026-12-08 / Pasul 29] - Autor: Mara - Îmbunătățirea MLP prin învățare locală
+
+**Prompt Utilizator:**
+
+Analizarea motivelor pentru care MLP-ul global este slab: datasetul conține multe celule moarte, deci acuratețea totală poate ascunde faptul că rețeaua prezice predominant starea moartă; rețeaua globală primește toate cele 100 de celule, deși starea următoare depinde doar de celula curentă și cei opt vecini; iar erorile se acumulează în predicțiile autoregresive. Propunerea este păstrarea datasetului și antrenarea unei rețele MLP partajate pentru câte o celulă: 9 intrări (celula și vecinii), 16 neuroni ascunși și 1 ieșire vie/moartă. Aceeași rețea este aplicată tuturor celor 100 de celule. Pentru confirmare, cele două modele trebuie comparate pe aceleași simulări de test.
+
+**Răspuns / Acțiuni AI:**
+
+1. **MLP local partajat (`models/mlp.py`):** Adăugată arhitectura 9 → 16 → 1, cu ReLU, sigmoid și dropout 20% la antrenare. Ferestrele 3 × 3 sunt extrase pentru fiecare celulă în ordinea row-major; marginile folosesc `wrap`, ca în simulator.
+2. **Antrenare și evaluare (`scripts/train_mlp.py`):** Generată o mostră per celulă din fiecare pereche consecutivă; modelul a fost antrenat pe 700.000 de ferestre derivate din cele 7.000 de tranziții train. Separarea train/validation/test pe simulări a fost păstrată. MLP-ul local și cel global au fost evaluați pe aceleași 150 de simulări de test, cu acuratețe, precision, recall, F1 pentru celulele vii și eroarea numărului de celule vii.
+3. **Rezultatele evaluării autoregresive ale MLP-ului local:** La N=1, N=5 și N=10 a obținut 100% acuratețe și F1, cu eroare absolută medie 0 pentru numărul de celule vii pe simulările test. MLP-ul global a avut F1 pentru celulele vii de 16,63%, 3,58% și 2,19% la aceiași pași.
+4. **Simplificare cerută:** Șters fișierul raportului separat și eliminată generarea lui din script. Comparația este afișată în terminal; artefactul modelului local rămâne salvat.
+
+**Fișiere create/modificate:**
+- `models/mlp.py` (adăugată arhitectura locală 9-16-1)
+- `scripts/train_mlp.py` (antrenare locală și comparație pe setul comun de test)
+- `datasets/README.md` (documentarea noii abordări)
+- `artifacts/game_of_life_local_mlp.npz` (ponderile MLP-ului local antrenat)
+- `artifacts/game_of_life_mlp_report.json` (raport separat șters la cererea utilizatorului)
+- `AI_INTERACTIONS.md` (actualizat cu Pasul 29)
+
+---
