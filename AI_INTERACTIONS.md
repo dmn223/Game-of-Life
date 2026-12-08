@@ -833,3 +833,57 @@ Nu au fost modificate fișiere ale aplicației; utilizatorul a cerut sugestii, n
 - `AI_INTERACTIONS.md` (actualizat cu Pasul 25)
 
 ---
+
+### [2026-12-08 / Pasul 26] - Planificarea Deliverable 3
+
+**Prompt Utilizator:**
+
+Elaborarea unui plan de implementare pentru Deliverable 3, având în vedere cerința completă a proiectului și exemplele de automate celulare furnizate. Experimentul trebuie să utilizeze o rețea neuronală pentru a răspunde la cel puțin una dintre cele cinci întrebări de analiză. În această etapă se solicită exclusiv planificarea, fără implementare, urmând ca dezvoltarea să înceapă după aprobarea abordării.
+
+**Răspuns / Acțiuni AI:**
+
+1. Analizat motorul de simulare și componentele de analiză existente, împreună cu cerința completă a temei.
+2. Propus un experiment de învățare supervizată pentru estimarea numărului de celule vii după N iterații, pornind de la grila inițială și valoarea N.
+3. Stabilit fluxul de lucru: generarea configurațiilor inițiale, simularea generațiilor, construirea datasetului, antrenarea rețelei și evaluarea pe simulări noi.
+4. Propus separarea datelor pe simulări în antrenare, validare și test, pentru a evita folosirea generațiilor aceleiași simulări în categorii diferite.
+5. Propus evaluarea prin eroarea absolută medie, comparații cu estimări simple și grafice ale predicțiilor față de rezultatele exacte.
+6. Recomandat Game of Life pentru primul experiment și Brian's Brain ca extindere opțională. Arhitectura neuronală și dimensiunea datasetului au rămas propuneri, ajustabile înaintea implementării.
+
+**Fișiere create/modificate:**
+- `AI_INTERACTIONS.md` (documentarea planului; nu s-a implementat rețeaua neuronală)
+
+---
+
+### [2026-12-08 / Pasul 27] - Generarea datasetului pilot pentru Deliverable 3
+
+**Prompt Utilizator:**
+
+Simplificarea abordării propuse pentru Deliverable 3 și începerea implementării în etape, cu un nivel de complexitate adecvat unui proiect universitar. Prima etapă trebuie să realizeze un dataset simplu și ușor de înțeles, în conformitate cu cerința temei, fără implementarea sau antrenarea rețelei neuronale în acest pas.
+
+**Răspuns / Acțiuni AI:**
+
+1. **Generator de date (`scripts/generate_dataset.py`):**
+   - Refolosit motorul existent și regulile Conway din exemplul proiectului, cu vecinătate Moore și margini `wrap`.
+   - Simplificat experimentul la 1.000 de configurații inițiale pe grile de 10 × 10, cu generațiile 0–10.
+   - Folosit cinci densități inițiale (10%, 20%, 30%, 40%, 50%) și seed-uri 42–1041 pentru reproducibilitate.
+2. **Dataset și metadate:**
+   - Generat `generations.csv` cu 11.000 de rânduri: identificatorul simulării, categoria, seed-ul, densitatea, generația, cele 100 de celule și numărul de celule vii.
+   - Generat `metadata.json` cu parametrii experimentului și specificația completă a automatului.
+   - Împărțit simulările în 700 pentru antrenare, 150 pentru validare și 150 pentru test; toate generațiile unei simulări rămân în aceeași categorie.
+   - Documentat utilizarea ulterioară: intrarea rețelei va fi grila de la generația 0 și N, iar eticheta va fi numărul de celule vii la generația N. Rezultă 10.000 de perechi de antrenare/evaluare, provenite din 1.000 de simulări.
+3. **Documentație și verificări:**
+   - Adăugat instrucțiuni de generare și explicații ale formatului în `datasets/README.md` și în README-ul principal.
+   - Adăugat un test care verifică evoluția Conway printr-un calcul independent, numărătorile, seed-urile, separarea simulărilor și reproducibilitatea CSV-ului.
+   - Rulat testele pentru dataset și simulator: **12 teste trecute**.
+   - Verificat toate cele 11.000 de rânduri ale datasetului: numărători corecte, generații 0–10 pentru fiecare simulare și distribuție de 7.700 / 1.650 / 1.650 rânduri între categoriile train / validation / test.
+
+**Fișiere create/modificate:**
+- `scripts/generate_dataset.py` (generatorul datasetului)
+- `datasets/game_of_life/generations.csv` (generațiile simulate)
+- `datasets/game_of_life/metadata.json` (parametrii și regulile)
+- `datasets/README.md` (formatul datelor și instrucțiuni)
+- `tests/test_dataset.py` (verificări automate)
+- `README.md` (comanda de generare)
+- `AI_INTERACTIONS.md` (planificarea și generarea datasetului, cu solicitările reformulate formal)
+
+---
