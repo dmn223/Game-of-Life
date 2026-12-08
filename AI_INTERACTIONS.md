@@ -1030,3 +1030,19 @@ Extinderea datasetului până la generația 100 și afișarea în terminal a gri
 - `AI_INTERACTIONS.md`
 
 ---
+
+### [2026-12-09 / Pasul 34] - Autor: Miruna - Păstrarea integrală a MLP-ului Marei
+
+**Prompt Utilizator:**
+
+Eliminarea implementării neuronale duplicate și păstrarea integrală a MLP-ului local realizat de Mara, împreună cu modificările Mirunei pentru datasetul până la 100 de generații și afișarea interactivă în terminal.
+
+**Răspuns / Acțiuni AI:**
+
+1. Restabilit exact codul `models/mlp.py`, scriptul `scripts/train_mlp.py` și modelele global/local din commitul Marei `0444166`.
+2. Conectat `scripts/predict_mlp.py` la `CellLocalMLP` 9-16-1 și ponderile originale `game_of_life_local_mlp.npz`.
+3. Eliminat varianta duplicată 9-64-1, scriptul ei de antrenare, ponderile, raportul și testele specifice. Pasul 33 rămâne istoric, dar implementarea descrisă acolo a fost retrasă prin această corecție.
+4. Păstrat datasetul comprimat 0–100, selecția aleatorie, introducerea lui N și afișarea grilei prezise versus grila exactă, cu numărători și eroare.
+5. Actualizat documentația. Nu s-au rulat antrenări sau teste suplimentare, conform solicitării utilizatorului.
+
+---

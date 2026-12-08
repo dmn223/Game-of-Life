@@ -10,7 +10,7 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from models.local_mlp import LocalGameOfLifeMLP
+from models.mlp import CellLocalMLP
 
 
 def load_initial_grid():
@@ -56,12 +56,12 @@ def load_correct_grid(simulation_id, steps, initial):
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    model_path = PROJECT_ROOT / "artifacts/game_of_life_local64_mlp.npz"
+    model_path = PROJECT_ROOT / "artifacts/game_of_life_local_mlp.npz"
     if not model_path.exists():
-        print("Modelul lipsește. Rulează mai întâi: python scripts/train_local_mlp.py")
+        print("Modelul lipsește. Rulează mai întâi: python scripts/train_mlp.py")
         return 1
-    model = LocalGameOfLifeMLP.load(model_path)
-    print("Model: MLP local 9-64-1, Game of Life, grilă 10x10 cu margini wrap.")
+    model = CellLocalMLP.load(model_path)
+    print("Model: MLP local 9-16-1 (Mara), Game of Life, grilă 10x10 cu margini wrap.")
     simulation_id, initial = load_initial_grid()
     print("Selecție aleatorie: minimum 25 celule vii inițial, 10 la generația 10 și 8 grile distincte.")
     print(f"Grila inițială: simularea {simulation_id} din setul de test (1 = vie, . = moartă).")
