@@ -887,3 +887,31 @@ Simplificarea abordării propuse pentru Deliverable 3 și începerea implementă
 - `AI_INTERACTIONS.md` (planificarea și generarea datasetului, cu solicitările reformulate formal)
 
 ---
+
+### [2026-12-08 / Pasul 28] - Autor: Mara - Implementarea și antrenarea MLP-ului pentru Game of Life
+
+**Prompt Utilizator:**
+
+Implementarea unei singure rețele neuronale mici de tip MLP, fără CNN, pentru a răspunde la întrebările „Care este starea grilei după N iterații?” și „Câte celule vii există după N iterații?”. Rețeaua trebuie să primească cele 100 de celule ale grilei 10 × 10, codificate 0/1, să folosească un strat ascuns cu 64 de neuroni și să producă 100 de probabilități pentru generația următoare; valorile peste 0,5 sunt considerate vii. Antrenarea folosește perechi consecutive generația t → generația t+1, apoi aplică recursiv predicția pentru N pași. Evaluarea compară starea prezisă cu simulatorul prin procentul celulelor corecte și eroarea numărului de celule vii, păstrând separarea train/validation/test existentă. Se începe cu N=1 și se verifică și N=5 și N=10. Utilizatorul a cerut ulterior includerea dropout-ului.
+
+**Răspuns / Acțiuni AI:**
+
+1. **Model MLP (`models/mlp.py`):** Implementată arhitectura 100 → 64 ReLU → 100 sigmoid în NumPy, cu dropout 20% aplicat doar la antrenare. Ieșirile sunt calibrate și praguite la 0,5; `predict_n` rulează autoregresiv pentru N pași. Modelul poate fi salvat și încărcat dintr-un fișier NumPy fără pickle.
+2. **Antrenare și evaluare (`scripts/train_mlp.py`):** Construite perechi consecutive din `generations.csv`, păstrând splitul fiecărei simulări. Antrenarea folosește Adam, dropout, cross-entropy ponderată pentru celulele vii și oprire timpurie pe validare. Setul de test evaluează predicțiile autoregresive la N=1, 5 și 10 prin acuratețea celulelor și MAE pentru numărul de celule vii, comparativ cu baseline-ul „toate celulele moarte”.
+3. **Rulare experiment:** Pregătit Python 3.12.10 într-un mediu `.venv` local și instalate NumPy și Pydantic. Modelul a fost antrenat pe 7.000 de perechi și s-a oprit la epoca 558. Pe cele 150 de simulări de test, rezultatele au fost:
+   - N=1: acuratețe 77,40%, MAE 20,147 (baseline MAE 23,587)
+   - N=5: acuratețe 80,94%, MAE 17,327 (baseline MAE 18,467)
+   - N=10: acuratețe 83,92%, MAE 14,187 (baseline MAE 15,180)
+   Modelul îmbunătățește modest eroarea numărului de celule; acuratețea grilei rămâne ușor sub baseline la N=5 și N=10.
+4. **Fișiere și instrucțiuni:** Documentată comanda de antrenare în `datasets/README.md`. Modelul și raportul sunt salvate în `artifacts/`. Mediul `.venv` rămâne local și este ignorat de Git.
+
+**Fișiere create/modificate:**
+- `models/mlp.py` (implementarea MLP)
+- `scripts/train_mlp.py` (încărcarea perechilor, antrenarea și evaluarea)
+- `datasets/README.md` (instrucțiuni MLP)
+- `.gitignore` (ignorarea artefactelor de antrenare în mod implicit)
+- `artifacts/game_of_life_mlp.npz` (ponderile modelului antrenat)
+- `artifacts/game_of_life_mlp_report.json` (metricile testului)
+- `AI_INTERACTIONS.md` (actualizat cu Pasul 28)
+
+---
