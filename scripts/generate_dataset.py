@@ -8,6 +8,8 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -19,6 +21,7 @@ from simulation_engine.engine import Simulator
 SIZE = 10
 SIMULATIONS = 1000
 STEPS = 10
+SAVED_STEPS = 100
 BASE_SEED = 42
 DENSITIES = (0.1, 0.2, 0.3, 0.4, 0.5)
 OUTPUT_DIR = PROJECT_ROOT / "datasets" / "game_of_life"
@@ -39,6 +42,8 @@ def main():
     columns = ["simulation_id", "split", "seed", "density", "generation"]
     columns += [f"cell_{i}" for i in range(SIZE * SIZE)]
     columns += ["alive_count"]
+    # uint8 + compresie: păstrăm toate generațiile fără un CSV de 10 ori mai mare.
+    states = np.empty((SIMULATIONS, SAVED_STEPS + 1, SIZE, SIZE), dtype=np.uint8)
 
     with (OUTPUT_DIR / "generations.csv").open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -53,19 +58,31 @@ def main():
             simulator.grid.randomize(density=density, seed=seed)
 
             # Generația 0 este grila inițială; generațiile 1..10 sunt rezultatele.
-            for generation in range(STEPS + 1):
+            for generation in range(SAVED_STEPS + 1):
                 cells = simulator.grid.cells
-                count = int((cells == alive_index).sum())
-                writer.writerow(
-                    [simulation_id, split, seed, density, generation]
-                    + cells.ravel().tolist() + [count]
-                )
-                if generation < STEPS:
+                states[simulation_id, generation] = cells
+                # Datele de antrenare rămân identice cu experimentul inițial.
+                if generation <= STEPS:
+                    count = int((cells == alive_index).sum())
+                    writer.writerow(
+                        [simulation_id, split, seed, density, generation]
+                        + cells.ravel().tolist() + [count]
+                    )
+                if generation < SAVED_STEPS:
                     simulator.step()
+
+    np.savez_compressed(OUTPUT_DIR / "generations_100.npz", states=states)
 
     metadata = {
         "simulations": SIMULATIONS,
         "steps": STEPS,
+        "extended_dataset": {
+            "file": "generations_100.npz",
+            "steps": SAVED_STEPS,
+            "shape": list(states.shape),
+            "index_order": "states[simulation_id, generation, row, column]",
+            "purpose": "Exact reference grids; training still uses CSV generations 0..10",
+        },
         "base_seed": BASE_SEED,
         "densities": DENSITIES,
         "rows": SIMULATIONS * (STEPS + 1),
@@ -81,6 +98,7 @@ def main():
         json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print(f"Saved {metadata['rows']} generations to {OUTPUT_DIR}")
+    print(f"Saved {SIMULATIONS * (SAVED_STEPS + 1)} reference grids to generations_100.npz")
 
 
 if __name__ == "__main__":

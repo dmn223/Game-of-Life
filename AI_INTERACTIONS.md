@@ -938,3 +938,95 @@ Analizarea motivelor pentru care MLP-ul global este slab: datasetul conține mul
 - `AI_INTERACTIONS.md` (actualizat cu Pasul 29)
 
 ---
+
+### [2026-12-08 / Pasul 30] - Autor: Miruna - Predicție pentru N introdus de la tastatură
+
+**Prompt Utilizator:**
+
+Extinderea utilizării rețelei neuronale astfel încât numărul de iterații N să poată fi introdus de la tastatură, fără limitarea la valorile folosite în evaluarea inițială.
+
+**Răspuns / Acțiuni AI:**
+
+1. Adăugat `scripts/predict_mlp.py`: încarcă modelul salvat și prima grilă inițială din setul de test (simularea 850), citește N și afișează grila prezisă și numărul celulelor vii.
+2. Acceptă orice N întreg nenegativ; respinge textul, numerele negative și valorile fracționare. N=0 păstrează grila inițială. Predicția reutilizează metoda `predict_n`, fără reantrenare sau rescrierea artefactelor.
+3. Documentat comanda în `datasets/README.md` și precizat că erorile se pot acumula pentru N mare.
+4. Verificat prin rularea scriptului pentru N=0, N=25 și introduceri invalide urmate de N=1; grilele și numărătorile corespund apelului direct al modelului.
+
+**Fișiere create/modificate:**
+- `scripts/predict_mlp.py`
+- `datasets/README.md`
+- `AI_INTERACTIONS.md`
+
+---
+
+### [2026-12-08 / Pasul 31] - Autor: Miruna - Selectarea aleatorie a unei simulări dinamice
+
+**Prompt Utilizator:**
+
+Înlocuirea selecției fixe a simulării 850 cu alegerea aleatorie a unei simulări mai complexe pentru demonstrarea predicțiilor rețelei neuronale.
+
+**Răspuns / Acțiuni AI:**
+
+1. Modificat `scripts/predict_mlp.py` pentru a selecta aleatoriu dintre simulările de test cu minimum 25 de celule vii inițial, minimum 10 la generația 10 și minimum 8 grile distincte în generațiile 0–10.
+2. Afișat criteriile și ID-ul ales în terminal; modelul și evaluarea pe întregul set de test rămân neschimbate.
+3. Actualizat `datasets/README.md`. Selecția aleatorie poate repeta exemple și nu garantează evoluții active pentru N mai mare decât 10 sau predicții corecte ale modelului.
+4. Verificat toate cele 76 de simulări eligibile și executat scriptul pentru N=25. Simularea 850 nu este eligibilă.
+
+**Fișiere create/modificate:**
+- `scripts/predict_mlp.py`
+- `datasets/README.md`
+- `AI_INTERACTIONS.md`
+
+---
+
+### [2026-12-09 / Pasul 32] - Autor: Miruna - Dataset compact până la generația 100 și comparație cu predicția
+
+**Prompt Utilizator:**
+
+Extinderea datasetului până la generația 100 și afișarea în terminal a grilei prezise și a grilei corecte pentru N ≤ 100, cu stocare eficientă și fără degradarea predicțiilor existente.
+
+**Răspuns / Acțiuni AI:**
+
+1. Extins generatorul pentru a salva toate generațiile 0–100 ale acelorași 1.000 de simulări în `generations_100.npz`, comprimat fără pierderi: 101.000 grile, 540.413 bytes pe disc.
+2. Păstrat CSV-ul cu generațiile 0–10 pentru antrenare, ID-urile, seed-urile, regulile și împărțirea simulărilor. Modelul nu a fost reantrenat. Verificat prin SHA256 că ponderile, codul modelului și CSV-ul sunt identice cu versiunile locale de la începutul acestui pas.
+3. Pentru N între 0 și 100, scriptul interactiv afișează grila prezisă, grila exactă din arhivă, numărătorile, acuratețea celulelor și eroarea absolută la numărare. Pentru N > 100 afișează numai predicția și precizează limita referinței stocate.
+4. Verificat independent toate cele 100.000 de tranziții folosind regulile Conway și NumPy; verificate rulări interactive pentru N=0, 20, 100 și 101. Cele 12 teste pentru dataset și simulator au trecut.
+5. Documentat formatul comprimat și faptul că arhiva suplimentară servește comparației, fără să modifice datele folosite de scriptul de antrenare. Precizia pentru N mare rămâne cea a modelului existent, fără promisiunea unei îmbunătățiri.
+
+**Fișiere create/modificate:**
+- `scripts/generate_dataset.py`
+- `scripts/predict_mlp.py`
+- `datasets/game_of_life/generations_100.npz`
+- `datasets/game_of_life/metadata.json`
+- `datasets/README.md`
+- `tests/test_dataset.py`
+- `AI_INTERACTIONS.md`
+
+---
+
+### [2026-12-09 / Pasul 33] - Autor: Miruna - Îmbunătățirea predicțiilor până la 100 de generații
+
+**Prompt Utilizator:**
+
+Îmbunătățirea rețelei neuronale pentru a prezice cât mai corect grilele până la 100 de iterații, inclusiv configurațiile în care modelul inițial prezice eronat dispariția tuturor celulelor.
+
+**Răspuns / Acțiuni AI:**
+
+1. Implementat modelul local 9-64-1 în `models/local_mlp.py`, aplicat simultan tuturor celulelor, cu margini wrap. Inferența folosește ponderile neuronale, fără reguli Conway codificate sau răspunsuri din dataset.
+2. Adăugat `scripts/train_local_mlp.py`: extrage din datele train cele 512 vecinătăți distincte și etichetele lor, elimină duplicatele și antrenează cu Adam. Train și validation provin din simulări separate, dar acoperă aceleași vecinătăți locale.
+3. Salvat noul model și raportul în `artifacts/game_of_life_local64_mlp.npz` și `.json`; conectat modelul la scriptul interactiv. Modelul global inițial rămâne disponibil separat.
+4. Rezultatele verificărilor deja finalizate: 150/150 grile exacte la fiecare generație 1–100, eroare de numărare 0, 16 teste trecute. Exemplul 869 la N=90 produce corect 4 celule vii. La solicitarea utilizatorului, verificările suplimentare au fost oprite.
+5. Actualizat documentația și regulile Git pentru includerea noului model și a raportului.
+
+**Fișiere create/modificate:**
+- `models/local_mlp.py`
+- `scripts/train_local_mlp.py`
+- `scripts/predict_mlp.py`
+- `artifacts/game_of_life_local64_mlp.npz`
+- `artifacts/game_of_life_local64_mlp.json`
+- `tests/test_local_mlp.py`
+- `datasets/README.md`
+- `.gitignore`
+- `AI_INTERACTIONS.md`
+
+---

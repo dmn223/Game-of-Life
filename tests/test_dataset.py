@@ -48,5 +48,19 @@ def test_generated_dataset(tmp_path, monkeypatch):
     metadata = json.loads((tmp_path / "metadata.json").read_text(encoding="utf-8"))
     assert metadata["rows"] == len(rows)
     assert metadata["spec"]["grid"] == {"width": 10, "height": 10, "boundary": "wrap"}
+    with np.load(tmp_path / "generations_100.npz", allow_pickle=False) as archive:
+        states = archive["states"]
+    assert states.shape == (20, 101, 10, 10)
+    for row in rows:
+        saved = states[int(row["simulation_id"]), int(row["generation"])].ravel()
+        assert np.array_equal(saved, [int(row[f"cell_{i}"]) for i in range(100)])
+    for n in range(100):
+        old = states[:, n]
+        neighbors = sum(
+            np.roll(np.roll(old, dy, axis=1), dx, axis=2)
+            for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0)
+        )
+        expected = (neighbors == 3) | ((old == 1) & (neighbors == 2))
+        assert np.array_equal(states[:, n + 1], expected)
     generate_dataset.main()
     assert csv_path.read_bytes() == first_csv
