@@ -56,7 +56,7 @@ def load_correct_grid(simulation_id, steps, initial):
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    model_path = PROJECT_ROOT / "artifacts/game_of_life_local_mlp.npz"
+    model_path = PROJECT_ROOT / "artifacts/game_of_life_local_mlp.pt"
     if not model_path.exists():
         print("Modelul lipsește. Rulează mai întâi: python scripts/train_mlp.py")
         return 1

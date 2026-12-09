@@ -67,13 +67,15 @@ rezultate reale ale simulării. Evaluarea ulterioară va trebui să țină cont 
 Din rădăcina proiectului, rulați:
 
 ```bash
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
 python scripts/train_mlp.py
 ```
 
-Scriptul antrenează un singur MLP local partajat `9 → 16 → 1`. Pentru fiecare
-celulă, intrarea este fereastra 3 × 3 formată din celula centrală și cei opt
-vecini Moore. Se folosesc margini `wrap`, conform simulatorului. Aceeași rețea
-locală prezice toate cele 100 de celule.
+Scriptul folosește PyTorch pentru a antrena un singur MLP local partajat
+`9 → 16 → 1`. Pentru fiecare celulă, intrarea este fereastra 3 × 3 formată
+din celula centrală și cei opt vecini Moore. Se folosesc margini `wrap`,
+conform simulatorului. Aceeași rețea locală prezice toate cele 100 de celule.
 
 Perechile consecutive sunt împărțite per simulare în train, validation și test.
 Astfel, modelul local primește 700.000 de ferestre de antrenare provenite din
@@ -85,7 +87,7 @@ sunt recalibrate înainte de pragul 0,5.
 Modelul rulează autoregresiv pe simulările test la N=1, 5 și 10. În terminal
 apar acuratețea celulelor, precision/recall/F1 pentru celulele vii și eroarea
 medie absolută a numărului de celule vii față de simulator. Ponderile sunt
-salvate în `artifacts/game_of_life_local_mlp.npz`.
+salvate în `artifacts/game_of_life_local_mlp.pt`.
 
 ## Predicție pentru N introdus de la tastatură
 
@@ -135,7 +137,7 @@ with np.load("datasets/game_of_life/generations_100.npz", allow_pickle=False) as
 
 Scriptul interactiv folosește exclusiv `CellLocalMLP` din `models/mlp.py`,
 implementat de Mara: 9 intrări, 16 neuroni ascunși și o ieșire.
-Ponderile sunt cele din `artifacts/game_of_life_local_mlp.npz`.
+Ponderile sunt cele din `artifacts/game_of_life_local_mlp.pt`.
 Codul, antrenarea (`scripts/train_mlp.py`) și ponderile Marei sunt păstrate integral.
 
 Datasetul extins și verificarea cu simulatorul sunt separate de rețea. Pentru

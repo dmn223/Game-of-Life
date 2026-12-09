@@ -5,7 +5,8 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-artifacts/
+artifacts/*
+!artifacts/game_of_life_local_mlp.pt
 .eggs/
 *.egg
 .venv/

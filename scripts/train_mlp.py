@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
+from torch import nn
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -16,7 +18,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from models.mlp import CellLocalMLP
 
 DATASET = PROJECT_ROOT / "datasets" / "game_of_life" / "generations.csv"
-LOCAL_OUTPUT_MODEL = PROJECT_ROOT / "artifacts" / "game_of_life_local_mlp.npz"
+LOCAL_OUTPUT_MODEL = PROJECT_ROOT / "artifacts" / "game_of_life_local_mlp.pt"
 CELL_COLUMNS = [f"cell_{index}" for index in range(100)]
 
 
@@ -127,6 +129,82 @@ def build_local_examples(
     return patches, labels
 
 
+def train_model(
+    model: CellLocalMLP,
+    train_x: np.ndarray,
+    train_y: np.ndarray,
+    validation: tuple[np.ndarray, np.ndarray],
+    *,
+    epochs: int,
+    batch_size: int,
+    learning_rate: float,
+    patience: int,
+    seed: int,
+) -> None:
+    """Train with PyTorch Adam/BCE and restore the best validation weights."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if device.type == "cpu":
+        torch.set_num_threads(1)
+    model.to(device)
+    train_inputs = torch.as_tensor(train_x, dtype=torch.float32, device=device)
+    train_targets = torch.as_tensor(train_y, dtype=torch.float32, device=device).reshape(-1, 1)
+    validation_inputs = torch.as_tensor(
+        validation[0], dtype=torch.float32, device=device
+    )
+    validation_targets = torch.as_tensor(
+        validation[1], dtype=torch.float32, device=device
+    ).reshape(-1, 1)
+    pos_weight = torch.tensor([model.positive_weight], dtype=torch.float32, device=device)
+    loss_function = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    generator = torch.Generator(device=device).manual_seed(seed)
+    best_loss = float("inf")
+    best_state: dict[str, torch.Tensor] | None = None
+    stale_epochs = 0
+
+    for epoch in range(1, epochs + 1):
+        model.train()
+        order = torch.randperm(len(train_inputs), generator=generator, device=device)
+        for start in range(0, len(train_inputs), batch_size):
+            indices = order[start:start + batch_size]
+            batch_inputs = train_inputs.index_select(0, indices)
+            batch_targets = train_targets.index_select(0, indices)
+            optimizer.zero_grad(set_to_none=True)
+            loss = loss_function(model(batch_inputs), batch_targets)
+            loss.backward()
+            optimizer.step()
+
+        model.eval()
+        with torch.inference_mode():
+            validation_loss = loss_function(
+                model(validation_inputs), validation_targets
+            ).item()
+            if epoch == 1 or epoch % 10 == 0:
+                train_loss = loss_function(
+                    model(train_inputs), train_targets
+                ).item()
+        if validation_loss < best_loss - 1e-7:
+            best_loss = validation_loss
+            best_state = {
+                name: value.detach().cpu().clone()
+                for name, value in model.state_dict().items()
+            }
+            stale_epochs = 0
+        else:
+            stale_epochs += 1
+
+        if epoch == 1 or epoch % 10 == 0:
+            print(
+                f"Epoch {epoch:3d}: train BCE={train_loss:.5f}, "
+                f"validation BCE={validation_loss:.5f}"
+            )
+        if stale_epochs >= patience:
+            break
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DATASET)
@@ -144,17 +222,21 @@ def main() -> None:
         10.0,
         float(train_y.size - train_y.sum()) / max(float(train_y.sum()), 1.0),
     )
-    model = CellLocalMLP(seed=args.seed, dropout_rate=0.2)
-    model.fit(
+    model = CellLocalMLP(
+        seed=args.seed,
+        dropout_rate=0.2,
+        positive_weight=positive_weight,
+    )
+    train_model(
+        model,
         train_x,
         train_y,
         validation,
         epochs=args.epochs,
-        batch_size=256,
+        batch_size=8192,
         learning_rate=0.001,
         patience=15,
         seed=args.seed,
-        positive_weight=positive_weight,
     )
     model.save(args.output)
     model = CellLocalMLP.load(args.output)
